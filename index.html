@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TutorialForge — editor de tutoriais interativos para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#14102b;color:#f1eaff}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#201640;border-bottom:3px solid #37e0c8;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#2e1d57;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#37e0c8}
+  .sub{opacity:.88;font-size:.95rem;margin-top:2px;max-width:920px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  main>*{min-width:0}
+  .full{grid-column:1/-1}
+  .card{background:#201640;border:1px solid #3d2a6b;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#37e0c8}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.92}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #4c3685;background:#14102b;color:#f1eaff;font:inherit;min-width:0}
+  input[type=checkbox]{width:auto;accent-color:#37e0c8;transform:scale(1.25);margin-right:6px}
+  button{background:#6d28d9;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#7c3aed} button.sec{background:#3d2a6b} button.sec:hover{background:#4c3685}
+  button.destaque{background:#37e0c8;color:#04241e;font-weight:700} button.destaque:hover{background:#5eead4}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto;min-width:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffd98a;overflow-wrap:anywhere}
+  .legenda{font-size:.8rem;opacity:.87;margin-top:8px;line-height:1.55}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #3d2a6b;flex-wrap:wrap;cursor:pointer}
+  .lista li.ativo{background:#2e1d57;border-radius:8px}
+  .lista .txt{overflow-wrap:anywhere;min-width:0;font-size:.9rem;flex:1 1 160px}
+  .lista .botoes{display:flex;gap:5px;flex-wrap:wrap}
+  .mini{background:transparent;border:1px solid #4c3685;color:#e6dcff;padding:3px 8px;font-size:.82rem;border-radius:6px;cursor:pointer}
+  .mini:hover{background:#3d2a6b} .mini.excluir:hover{background:#8c3b4e}
+  .vazio{opacity:.75;font-size:.9rem}
+  #snippet{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;line-height:1.45;white-space:pre}
+  /* palco / HUD simulada */
+  #stageWrap{position:relative;width:100%;aspect-ratio:16/10;min-height:300px;background:linear-gradient(#7ec8f7 0 55%,#8fd07a 55% 100%);border:1px solid #4c3685;border-radius:10px;overflow:hidden;color:#17203a}
+  .hudBar{position:absolute;left:0;right:0;display:flex;gap:8px;padding:8px;z-index:2;flex-wrap:wrap}
+  #hudTop{top:0;justify-content:space-between}
+  #hudBottom{bottom:0;justify-content:center}
+  .hudBtn{background:rgba(20,16,43,.88);color:#f1eaff;border:2px solid rgba(255,255,255,.55);border-radius:10px;padding:8px 12px;font-size:.9rem;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .hudBtn:hover{background:rgba(46,29,87,.95)}
+  .hudBtn .valor{color:#ffd166}
+  #cena{position:absolute;inset:0;z-index:1;pointer-events:none}
+  #cena .sol{position:absolute;right:9%;top:12%;font-size:44px}
+  #cena .arvore{position:absolute;left:5%;top:30%;font-size:64px}
+  #cena .arvore2{position:absolute;right:6%;top:34%;font-size:52px}
+  #cena .personagem{position:absolute;left:38%;bottom:19%;width:72px;height:72px;image-rendering:pixelated}
+  #cena .inimigo{position:absolute;right:30%;bottom:20%;font-size:56px}
+  #cena .cristal{position:absolute;left:24%;bottom:18%;font-size:40px}
+  #hudLog{position:absolute;left:8px;bottom:58px;z-index:2;background:rgba(20,16,43,.78);color:#e6dcff;border-radius:8px;padding:4px 10px;font-size:.8rem;max-width:70%}
+  /* mascara de destaque: 4 retangulos escuros + furo exato no alvo */
+  .mask{position:absolute;background:rgba(10,6,28,.72);z-index:6}
+  #maskTop{left:0;right:0;top:0}
+  #maskBottom{left:0;right:0;bottom:0}
+  #maskLeft{left:0}
+  #maskRight{right:0}
+  #destaqueAnel{position:absolute;z-index:7;border:3px solid #37e0c8;border-radius:12px;pointer-events:none;box-shadow:0 0 0 3px rgba(55,224,200,.35),0 0 18px rgba(55,224,200,.8);margin:-3px}
+  #seta{position:absolute;z-index:9;font-size:30px;color:#37e0c8;text-shadow:0 2px 6px #000;pointer-events:none;line-height:1}
+  .mask[hidden],#destaqueAnel[hidden],#seta[hidden],#balao[hidden],#conclusao[hidden]{display:none}
+  /* balao do tutorial */
+  #balao{position:absolute;z-index:10;width:min(330px,92%);background:#fff8e7;color:#241a3d;border:3px solid #f5b942;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:82%;overflow:auto}
+  #balaoTitulo{font-weight:800;font-size:1.02rem}
+  #balaoTexto{margin-top:4px;line-height:1.45;font-size:.93rem;overflow-wrap:anywhere}
+  #balaoDica{margin-top:8px;font-size:.82rem;font-weight:700;color:#6d28d9}
+  #balao .row{margin-top:10px}
+  #balao button{padding:7px 11px;font-size:.88rem}
+  @keyframes balancar{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  #balao.balancando{animation:balancar .45s ease}
+  #conclusao{position:absolute;z-index:11;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92%);background:#201640;color:#f1eaff;border:3px solid #37e0c8;border-radius:16px;padding:18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+  #conclusao h3{margin:0 0 8px;color:#37e0c8;font-size:1.25rem}
+  #conclusao .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+  #conclusao .stat{background:#2e1d57;border-radius:10px;padding:10px 4px}
+  #conclusao .stat b{display:block;font-size:1.25rem;color:#ffd166}
+  .playerRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  #progressoWrap{flex:1 1 180px;min-width:0}
+  #progressoLabel{font-size:.85rem;font-weight:700;margin-bottom:4px}
+  #progressoBarra{height:12px;background:#14102b;border:1px solid #4c3685;border-radius:99px;overflow:hidden}
+  #progressoFill{height:100%;width:0;background:linear-gradient(90deg,#37e0c8,#f5b942);transition:width .25s}
+  #statsLinha{font-size:.85rem;opacity:.9;margin-top:8px;font-variant-numeric:tabular-nums}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  @media (max-width:480px){.grid2,.grid3{grid-template-columns:1fr}
+    #stageWrap{aspect-ratio:auto;height:430px;min-height:430px}
+    .hudBtn{padding:6px 8px;font-size:.8rem}
+    #cena .arvore{font-size:44px}#cena .inimigo{font-size:40px}
+    #cena .personagem{width:54px;height:54px}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" aria-label="Mascote Lia"></canvas>
+  <div>
+    <h1>Tutorial<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de tutoriais interativos para jogos — passos guiados com destaque e máscara sobre uma HUD simulada, balão com seta, condições de avanço (clique, próximo, espera, coleta e tecla), ramificação simples e player com estatísticas.</div>
+  </div>
+</header>
+<main>
+  <section class="full">
+    <div class="card">
+      <h2>🎓 Conjunto de passos</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 220px"><label for="nomeConjunto" style="margin-top:0">Nome do tutorial</label><input id="nomeConjunto" type="text" placeholder="Ex.: Primeiros passos do meu jogo"></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnPreset" class="sec">📂 Exemplo: Primeiros passos em Aurel</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnBibliotecaSalvar">💾 Salvar na biblioteca</button></div>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="row">
+        <button id="btnExportar" class="destaque">⬇ Exportar JSON</button>
+        <button id="btnImportar" class="sec">⬆ Importar JSON…</button>
+        <input id="fileImport" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="legenda">A página abre com <b>“Primeiros passos em Aurel”</b>, um <b>exemplo genérico</b> para brincar sem medo — <b>não é cânone</b> de nenhum jogo. A tela de jogo é uma <b>HUD simulada</b> (vida, ouro, gemas, mapa, inventário, poção, coletar e atacar): monte os passos, aperte <b>▶ Iniciar tutorial</b> e jogue o tutorial de verdade sobre ela. Tudo é salvo automaticamente neste navegador.</div>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card" id="cardPlayer">
+      <h2>🕹️ Tela de jogo simulada e player</h2>
+      <div id="stageWrap">
+        <div id="cena" aria-hidden="true">
+          <span class="sol">☀️</span><span class="arvore">🌳</span><span class="arvore2">🌲</span>
+          <span class="cristal">💎</span>
+          <canvas class="personagem" id="personagem" width="16" height="16"></canvas>
+          <span class="inimigo" id="inimigo">👾</span>
+        </div>
+        <div class="hudBar" id="hudTop">
+          <button type="button" class="hudBtn" id="hud-vida">♥ Vida <span class="valor" id="valorVida">80</span></button>
+          <button type="button" class="hudBtn" id="hud-ouro">● Ouro <span class="valor" id="valorOuro">10</span></button>
+          <button type="button" class="hudBtn" id="hud-gemas">◆ Gemas <span class="valor" id="valorGemas">0</span></button>
+          <button type="button" class="hudBtn" id="hud-mapa">🗺️ Mapa</button>
+        </div>
+        <div id="hudLog">Explore a HUD: colete gemas 💎, ataque o monstro ⚔️ e use a poção 🧪.</div>
+        <div class="hudBar" id="hudBottom">
+          <button type="button" class="hudBtn" id="hud-inventario">🎒 Inventário</button>
+          <button type="button" class="hudBtn" id="hud-pocao">🧪 Poção</button>
+          <button type="button" class="hudBtn" id="hud-coletar">💎 Coletar gema</button>
+          <button type="button" class="hudBtn" id="hud-atacar">⚔️ Atacar</button>
+        </div>
+        <div class="mask" id="maskTop" hidden></div>
+        <div class="mask" id="maskBottom" hidden></div>
+        <div class="mask" id="maskLeft" hidden></div>
+        <div class="mask" id="maskRight" hidden></div>
+        <div id="destaqueAnel" hidden></div>
+        <div id="seta" hidden>⬇</div>
+        <div id="balao" hidden>
+          <div id="balaoTitulo"></div>
+          <div id="balaoTexto"></div>
+          <div id="balaoDica"></div>
+          <div class="row">
+            <button type="button" id="btnBalaoProximo" class="destaque">Próximo ▸</button>
+            <button type="button" id="btnBalaoPular" class="sec">Pular passo ⏭</button>
+          </div>
+        </div>
+        <div id="conclusao" hidden>
+          <h3 id="conclusaoTitulo">🎉 Tutorial concluído!</h3>
+          <div id="conclusaoTexto"></div>
+          <div class="stats">
+            <div class="stat"><b id="statTempo">0,0s</b>tempo</div>
+            <div class="stat"><b id="statErros">0</b>erros</div>
+            <div class="stat"><b id="statPulos">0</b>pulos</div>
+          </div>
+          <button type="button" id="btnConclusaoReiniciar" class="destaque">↺ Jogar de novo</button>
+          <button type="button" id="btnConclusaoFechar" class="sec">Fechar</button>
+        </div>
+      </div>
+      <div class="playerRow">
+        <button id="btnIniciar" class="destaque">▶ Iniciar tutorial</button>
+        <button id="btnTestarSelecionado" class="sec">🎯 Testar do passo selecionado</button>
+        <button id="btnReiniciar" class="sec">↺ Reiniciar</button>
+        <button id="btnPularPasso" class="sec">⏭ Pular passo</button>
+        <button id="btnPularTutorial" class="sec">⏩ Pular tutorial</button>
+        <div id="progressoWrap">
+          <div id="progressoLabel">Tutorial parado — aperte ▶ Iniciar</div>
+          <div id="progressoBarra"><div id="progressoFill"></div></div>
+        </div>
+      </div>
+      <div id="statsLinha"></div>
+      <div class="legenda">Durante o tutorial, a tela escurece e só o <b>alvo destacado</b> fica no furo da máscara, com seta apontando. Clicar no lugar errado <b>balança o balão e conta erro</b> — o passo só avança quando a condição é cumprida. Coletar gemas e atacar (ouro) funcionam de verdade na HUD simulada.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardEditor">
+      <h2>✏️ Editor de passos</h2>
+      <label for="passoTitulo">Título do passo</label>
+      <input id="passoTitulo" type="text" placeholder="Ex.: Colete gemas">
+      <label for="passoTexto">Texto do balão</label>
+      <textarea id="passoTexto" rows="3" placeholder="Ex.: Clique no botão de coletar para pegar 3 gemas."></textarea>
+      <div class="grid2">
+        <div><label for="passoAlvo">Alvo destacado (HUD)</label><select id="passoAlvo"></select></div>
+        <div><label for="passoBalao">Posição do balão</label>
+          <select id="passoBalao">
+            <option value="automatica">Automática</option><option value="cima">Acima do alvo</option>
+            <option value="baixo">Abaixo do alvo</option><option value="esquerda">À esquerda do alvo</option>
+            <option value="direita">À direita do alvo</option>
+          </select></div>
+      </div>
+      <label for="passoCondicao">Condição de avanço</label>
+      <select id="passoCondicao">
+        <option value="clicar">Clicar no alvo</option>
+        <option value="proximo">Botão Próximo / clicar em qualquer lugar</option>
+        <option value="esperar">Esperar X segundos</option>
+        <option value="coletar">Coletar N de um recurso</option>
+        <option value="tecla">Pressionar uma tecla</option>
+      </select>
+      <div class="grid3">
+        <div data-cond="esperar"><label for="passoSegundos">Esperar (s)</label><input id="passoSegundos" type="number" min="0.1" step="0.5" value="3"></div>
+        <div data-cond="coletar"><label for="passoRecurso">Recurso</label>
+          <select id="passoRecurso"><option value="gemas">Gemas (fonte: Coletar gema)</option><option value="ouro">Ouro (fonte: Atacar)</option></select></div>
+        <div data-cond="coletar"><label for="passoQuantidade">Quantidade N</label><input id="passoQuantidade" type="number" min="1" step="1" value="3"></div>
+        <div data-cond="tecla"><label for="passoTecla">Tecla (ex.: e, Enter, Espaço)</label><input id="passoTecla" type="text" value="e" maxlength="12"></div>
+      </div>
+      <label style="margin-top:14px"><input type="checkbox" id="passoPular" checked> Permitir pular este passo</label>
+      <div class="grid3">
+        <div><label for="passoRamificacao">Ramificação: se falhar/demorar, ir para</label><select id="passoRamificacao"></select></div>
+        <div><label for="passoTimeout">Tempo limite do passo (s, 0 = sem limite)</label><input id="passoTimeout" type="number" min="0" step="1" value="0"></div>
+        <div><label for="passoErrosRamif">Erros para ramificar (0 = nunca)</label><input id="passoErrosRamif" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="row">
+        <button id="btnPassoSalvar">➕ Adicionar passo</button>
+        <button id="btnPassoCancelar" class="sec" hidden>Cancelar edição</button>
+      </div>
+      <div class="legenda">A ramificação é simples: se o tempo limite estourar ou os erros atingirem o limite, o player pula para o passo escolhido (ex.: voltar à explicação). Alvo inexistente, ramificação para passo inexistente, recurso sem fonte na HUD e ciclo de ramificação sem saída são recusados ao salvar/importar.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardPassos">
+      <h2>📋 Passos do tutorial</h2>
+      <ul class="lista" id="listaPassos"></ul>
+    </div>
+    <div class="card">
+      <h2>📚 Biblioteca e dados</h2>
+      <ul class="lista" id="listaBiblioteca"></ul>
+      <label for="snippet">Snippet JS com os dados do tutorial (cole no seu jogo)</label>
+      <textarea id="snippet" rows="8" readonly></textarea>
+      <div class="row"><button id="btnCopiarSnippet" class="sec">📋 Copiar snippet</button></div>
+      <div class="legenda">Limites honestos: a HUD é simulada (não integra nenhuma engine), o formato JSON é próprio do TutorialForge e biblioteca/autosave ficam só neste navegador (localStorage).</div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- mascote Lia (mesmo mapa da família Forge) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLiaInto($("mascot"));
+drawLiaInto($("personagem"));
+
+/* ---------- HUD simulada ---------- */
+const HUD=[
+  {id:"hud-vida",nome:"♥ Vida"},
+  {id:"hud-ouro",nome:"● Ouro"},
+  {id:"hud-gemas",nome:"◆ Gemas"},
+  {id:"hud-mapa",nome:"🗺️ Mapa"},
+  {id:"hud-inventario",nome:"🎒 Inventário"},
+  {id:"hud-pocao",nome:"🧪 Poção"},
+  {id:"hud-coletar",nome:"💎 Coletar gema"},
+  {id:"hud-atacar",nome:"⚔️ Atacar"}
+];
+const HUD_IDS=HUD.map(h=>h.id);
+const RECURSOS={
+  gemas:{nome:"gemas",fonte:"hud-coletar",porClique:1},
+  ouro:{nome:"ouro",fonte:"hud-atacar",porClique:5}
+};
+const CONDICOES=["clicar","proximo","esperar","coletar","tecla"];
+const BALAO_POS=["automatica","cima","baixo","esquerda","direita"];
+const COND_NOME={clicar:"clicar no alvo",proximo:"botão próximo / qualquer lugar",esperar:"esperar",coletar:"coletar recurso",tecla:"pressionar tecla"};
+
+function preset(){
+  return {name:"Primeiros passos em Aurel",steps:[
+    {id:"p1",title:"Bem-vindo a Aurel! 🌿",text:"Este é um exemplo genérico para você conhecer o TutorialForge. Vamos aprender os comandos básicos em poucos passos.",target:null,balloon:"automatica",condition:{type:"proximo"},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p2",title:"Sua vida ♥",text:"Aqui fica a sua vida. Se ela chegar a zero, a aventura acaba — fique de olho! Clique no marcador de vida para continuar.",target:"hud-vida",balloon:"baixo",condition:{type:"clicar"},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p3",title:"O mapa 🗺️",text:"O mapa mostra onde você está e para onde pode ir. Clique nele.",target:"hud-mapa",balloon:"baixo",condition:{type:"clicar"},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p4",title:"Colete 3 gemas 💎",text:"Gemas servem para comprar itens na vila. Clique em “Coletar gema” até juntar 3.",target:"hud-coletar",balloon:"cima",condition:{type:"coletar",resource:"gemas",amount:3},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p5",title:"Inventário 🎒",text:"Pressione a tecla E para abrir o inventário e ver o que você coletou.",target:"hud-inventario",balloon:"cima",condition:{type:"tecla",key:"e"},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p6",title:"Seu ouro ●",text:"Ouro cai dos monstros derrotados. Observe o contador por alguns segundos…",target:"hud-ouro",balloon:"baixo",condition:{type:"esperar",seconds:3},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p7",title:"Hora de lutar ⚔️",text:"Um monstro apareceu! O botão Atacar fica aqui embaixo, à direita. Prepare-se…",target:"hud-atacar",balloon:"cima",condition:{type:"proximo"},allowSkip:true,branchTo:null,timeoutSeconds:0,branchAfterErrors:0},
+    {id:"p8",title:"Ataque o monstro!",text:"Agora clique em Atacar. Se demorar demais ou errar 3 vezes, voltamos à explicação anterior.",target:"hud-atacar",balloon:"cima",condition:{type:"clicar"},allowSkip:true,branchTo:"p7",timeoutSeconds:30,branchAfterErrors:3},
+    {id:"p9",title:"Você aprendeu! 🎉",text:"Vida, mapa, gemas, inventário, ouro e combate: você já sabe o básico. Boa aventura em Aurel!",target:null,balloon:"automatica",condition:{type:"proximo"},allowSkip:false,branchTo:null,timeoutSeconds:0,branchAfterErrors:0}
+  ]};
+}
+
+/* ---------- validação ---------- */
+function normalizarTecla(k){
+  if(typeof k!=="string")return "";
+  const t=k.trim();
+  if(t===" "||/^espa[cç]o$/i.test(t)||/^space$/i.test(t))return " ";
+  if(/^enter$/i.test(t))return "Enter";
+  if(/^escape$/i.test(t)||/^esc$/i.test(t))return "Escape";
+  return t.length===1?t.toLowerCase():t;
+}
+function validarConjunto(dados){
+  const fail=error=>({ok:false,error});
+  if(!dados||typeof dados!=="object")return fail("Conjunto inválido: esperado um objeto.");
+  if(typeof dados.name!=="string"||!dados.name.trim())return fail("Dê um nome ao tutorial.");
+  if(!Array.isArray(dados.steps)||dados.steps.length===0)return fail("O tutorial precisa de pelo menos 1 passo.");
+  const ids=new Set();
+  const steps=[];
+  for(let i=0;i<dados.steps.length;i++){
+    const s=dados.steps[i];
+    const rot="Passo "+(i+1);
+    if(!s||typeof s!=="object")return fail(rot+": passo inválido.");
+    if(typeof s.id!=="string"||!s.id)return fail(rot+": id ausente.");
+    if(ids.has(s.id))return fail(rot+": id duplicado (“"+s.id+"”).");
+    ids.add(s.id);
+    if(typeof s.title!=="string"||!s.title.trim())return fail(rot+": título vazio.");
+    if(typeof s.text!=="string"||!s.text.trim())return fail(rot+" (“"+s.title+"”): texto vazio.");
+    const target=(s.target===undefined?null:s.target);
+    if(target!==null&&!HUD_IDS.includes(target))
+      return fail(rot+" (“"+s.title+"”): alvo inexistente na HUD (“"+target+"”).");
+    const balloon=s.balloon||"automatica";
+    if(!BALAO_POS.includes(balloon))return fail(rot+": posição do balão desconhecida (“"+balloon+"”).");
+    const c=s.condition;
+    if(!c||!CONDICOES.includes(c.type))return fail(rot+" (“"+s.title+"”): condição de avanço desconhecida.");
+    const cond={type:c.type};
+    if(c.type==="clicar"&&!target)
+      return fail(rot+" (“"+s.title+"”): condição “clicar no alvo” exige um alvo destacado.");
+    if(c.type==="esperar"){
+      if(!(typeof c.seconds==="number"&&isFinite(c.seconds)&&c.seconds>0))
+        return fail(rot+" (“"+s.title+"”): espera precisa de segundos > 0.");
+      cond.seconds=c.seconds;
+    }
+    if(c.type==="coletar"){
+      if(!RECURSOS[c.resource])
+        return fail(rot+" (“"+s.title+"”): recurso sem fonte na HUD simulada (“"+c.resource+"”) — condição impossível. Fontes: gemas (Coletar gema) e ouro (Atacar).");
+      if(!(Number.isInteger(c.amount)&&c.amount>=1))
+        return fail(rot+" (“"+s.title+"”): quantidade a coletar precisa ser um inteiro ≥ 1.");
+      cond.resource=c.resource;cond.amount=c.amount;
+    }
+    if(c.type==="tecla"){
+      const key=normalizarTecla(c.key);
+      if(!key)return fail(rot+" (“"+s.title+"”): informe a tecla da condição.");
+      cond.key=key;
+    }
+    const timeoutSeconds=(s.timeoutSeconds===undefined?0:s.timeoutSeconds);
+    const branchAfterErrors=(s.branchAfterErrors===undefined?0:s.branchAfterErrors);
+    if(!(typeof timeoutSeconds==="number"&&isFinite(timeoutSeconds)&&timeoutSeconds>=0))
+      return fail(rot+": tempo limite precisa ser ≥ 0 (0 = sem limite).");
+    if(!(Number.isInteger(branchAfterErrors)&&branchAfterErrors>=0))
+      return fail(rot+": erros para ramificar precisa ser um inteiro ≥ 0 (0 = nunca).");
+    const branchTo=(s.branchTo===undefined?null:s.branchTo);
+    steps.push({id:s.id,title:s.title.trim(),text:s.text.trim(),target,balloon,condition:cond,
+      allowSkip:s.allowSkip!==false,branchTo,timeoutSeconds,branchAfterErrors});
+  }
+  for(const s of steps){
+    if(s.branchTo!==null&&!ids.has(s.branchTo))
+      return fail("Passo “"+s.title+"”: ramificação para passo inexistente (“"+s.branchTo+"”).");
+    if(s.branchTo!==null&&s.timeoutSeconds===0&&s.branchAfterErrors===0)
+      return fail("Passo “"+s.title+"”: ramificação sem gatilho — defina um tempo limite ou um limite de erros.");
+  }
+  /* Ciclo sem saída: seguindo só as ramificações por tempo limite volta-se ao
+     início e, em todos os passos do ciclo, o tempo limite estoura antes de a
+     condição poder ser cumprida (espera maior que o limite) — o player nunca
+     sai do ciclo. Voltar a uma explicação (condição cumprível) é válido. */
+  const porId={};steps.forEach(s=>porId[s.id]=s);
+  for(const s of steps){
+    if(!s.branchTo||!(s.timeoutSeconds>0))continue;
+    const ciclo=[];let atual=s;const vistos=new Set();
+    while(atual&&atual.branchTo&&atual.timeoutSeconds>0&&!vistos.has(atual.id)){
+      vistos.add(atual.id);ciclo.push(atual);atual=porId[atual.branchTo];
+    }
+    if(atual&&vistos.has(atual.id)){
+      const trecho=ciclo.slice(ciclo.findIndex(x=>x.id===atual.id));
+      const semSaida=trecho.every(x=>x.condition.type==="esperar"&&x.timeoutSeconds<x.condition.seconds);
+      if(semSaida)
+        return fail("Ciclo de ramificação sem saída: "+trecho.map(x=>"“"+x.title+"”").join(" → ")+" — o tempo limite estoura antes da espera terminar em todos os passos do ciclo.");
+    }
+  }
+  return {ok:true,set:{name:dados.name.trim(),steps}};
+}
+
+/* ---------- estado ---------- */
+const LS_AUTO="tutorialforge:autosave",LS_BIB="tutorialforge:biblioteca";
+let conjunto=preset();
+let selecionado=0;          /* passo selecionado no editor */
+let editandoId=null;        /* id do passo em edição no formulário */
+let biblioteca=[];
+try{biblioteca=JSON.parse(localStorage.getItem(LS_BIB)||"[]");if(!Array.isArray(biblioteca))biblioteca=[];}catch(e){biblioteca=[];}
+try{
+  const salvo=JSON.parse(localStorage.getItem(LS_AUTO)||"null");
+  if(salvo){const v=validarConjunto(salvo);if(v.ok)conjunto=v.set;}
+}catch(e){}
+
+const player={
+  playing:false,finished:false,skippedTutorial:false,
+  stepIndex:-1,elapsed:0,stepElapsed:0,
+  errors:0,skips:0,branches:0,completedSteps:0,
+  stepErrors:0,collectedAtStart:0,shakes:0,
+  resources:{vida:80,ouro:10,gemas:0},
+  frozen:false
+};
+let ultimoTickReal=null;
+
+function msg(texto){$("msg").textContent=texto||"";}
+function passoAtual(){return player.playing?conjunto.steps[player.stepIndex]:null;}
+function fmtTempo(s){return s.toFixed(1).replace(".",",")+"s";}
+
+function autosave(){
+  try{localStorage.setItem(LS_AUTO,JSON.stringify(conjunto));}catch(e){}
+}
+function salvarBibliotecaLS(){
+  try{localStorage.setItem(LS_BIB,JSON.stringify(biblioteca));}catch(e){}
+}
+
+/* ---------- HUD simulada: efeitos ---------- */
+function renderRecursos(){
+  $("valorVida").textContent=player.resources.vida;
+  $("valorOuro").textContent=player.resources.ouro;
+  $("valorGemas").textContent=player.resources.gemas;
+}
+function efeitoHud(id){
+  const r=player.resources;
+  if(id==="hud-coletar"){r.gemas+=1;$("hudLog").textContent="💎 +1 gema! Total: "+r.gemas+".";}
+  else if(id==="hud-atacar"){r.ouro+=5;$("hudLog").textContent="⚔️ Você acertou o monstro! +5 de ouro. Total: "+r.ouro+".";}
+  else if(id==="hud-pocao"){r.vida=clamp(r.vida+20,0,100);$("hudLog").textContent="🧪 Poção usada: vida em "+r.vida+".";}
+  else if(id==="hud-mapa"){$("hudLog").textContent="🗺️ Mapa de Aurel: vila ao sul, floresta ao norte.";}
+  else if(id==="hud-inventario"){$("hudLog").textContent="🎒 Inventário: "+r.gemas+" gemas, "+r.ouro+" de ouro, 1 poção.";}
+  else if(id==="hud-vida"){$("hudLog").textContent="♥ Vida atual: "+r.vida+"/100.";}
+  else if(id==="hud-ouro"){$("hudLog").textContent="● Ouro atual: "+r.ouro+".";}
+  else if(id==="hud-gemas"){$("hudLog").textContent="◆ Gemas atuais: "+r.gemas+".";}
+  renderRecursos();
+}
+
+/* ---------- geometria do destaque ---------- */
+function rectRelativo(el){
+  const palco=$("stageWrap").getBoundingClientRect();
+  const r=el.getBoundingClientRect();
+  return {x:r.left-palco.left,y:r.top-palco.top,width:r.width,height:r.height,
+          right:r.right-palco.left,bottom:r.bottom-palco.top};
+}
+let furoAtual=null; /* retângulo do furo da máscara, relativo ao palco */
+function posicionarDestaque(){
+  const palco=$("stageWrap");
+  const W=palco.clientWidth,H=palco.clientHeight;
+  const passo=passoAtual();
+  const masks=[$("maskTop"),$("maskBottom"),$("maskLeft"),$("maskRight")];
+  if(!player.playing||!passo){
+    masks.forEach(m=>m.hidden=true);$("destaqueAnel").hidden=true;$("seta").hidden=true;$("balao").hidden=true;
+    furoAtual=null;return;
+  }
+  let alvo=null;
+  if(passo.target){
+    alvo=rectRelativo($(passo.target));
+    furoAtual={x:alvo.x,y:alvo.y,width:alvo.width,height:alvo.height};
+    const mt=$("maskTop"),mb=$("maskBottom"),ml=$("maskLeft"),mr=$("maskRight");
+    mt.hidden=mb.hidden=ml.hidden=mr.hidden=false;
+    mt.style.height=alvo.y+"px";
+    mb.style.height=(H-alvo.bottom)+"px";
+    ml.style.top=alvo.y+"px";ml.style.height=alvo.height+"px";ml.style.width=alvo.x+"px";
+    mr.style.top=alvo.y+"px";mr.style.height=alvo.height+"px";mr.style.width=(W-alvo.right)+"px";
+    const anel=$("destaqueAnel");
+    anel.hidden=false;
+    anel.style.left=alvo.x+"px";anel.style.top=alvo.y+"px";
+    anel.style.width=alvo.width+"px";anel.style.height=alvo.height+"px";
+  }else{
+    furoAtual=null;
+    const mt=$("maskTop");
+    mt.hidden=false;mt.style.height=H+"px";
+    $("maskBottom").hidden=true;$("maskLeft").hidden=true;$("maskRight").hidden=true;
+    $("destaqueAnel").hidden=true;
+  }
+  posicionarBalao(passo,alvo,W,H);
+}
+function posicionarBalao(passo,alvo,W,H){
+  const balao=$("balao"),seta=$("seta");
+  balao.hidden=false;
+  const bw=balao.offsetWidth,bh=balao.offsetHeight;
+  const margem=12,gap=34;
+  let pos=passo.balloon;
+  if(!alvo)pos="centro";
+  else if(pos==="automatica"){
+    const espacos={cima:alvo.y,baixo:H-alvo.bottom,esquerda:alvo.x,direita:W-alvo.right};
+    pos=Object.keys(espacos).reduce((a,b)=>espacos[a]>=espacos[b]?a:b);
+  }
+  let x,y;
+  const cx=alvo?alvo.x+alvo.width/2:W/2, cy=alvo?alvo.y+alvo.height/2:H/2;
+  if(pos==="centro"){x=(W-bw)/2;y=(H-bh)/2;}
+  else if(pos==="cima"){x=cx-bw/2;y=alvo.y-gap-bh;}
+  else if(pos==="baixo"){x=cx-bw/2;y=alvo.bottom+gap;}
+  else if(pos==="esquerda"){x=alvo.x-gap-bw;y=cy-bh/2;}
+  else{x=alvo.right+gap;y=cy-bh/2;}
+  x=clamp(x,margem,Math.max(margem,W-bw-margem));
+  y=clamp(y,margem,Math.max(margem,H-bh-margem));
+  balao.style.left=x+"px";balao.style.top=y+"px";
+  balao.dataset.posicao=pos;
+  if(!alvo){seta.hidden=true;return;}
+  const setas={cima:"⬇",baixo:"⬆",esquerda:"➡",direita:"⬅"};
+  seta.hidden=false;seta.textContent=setas[pos]||"⬇";
+  let sx,sy;
+  if(pos==="cima"){sx=cx-15;sy=alvo.y-32;}
+  else if(pos==="baixo"){sx=cx-15;sy=alvo.bottom+2;}
+  else if(pos==="esquerda"){sx=alvo.x-32;sy=cy-15;}
+  else{sx=alvo.right+2;sy=cy-15;}
+  seta.style.left=clamp(sx,2,W-32)+"px";seta.style.top=clamp(sy,2,H-32)+"px";
+}
+
+/* ---------- player ---------- */
+function dicaDoPasso(passo){
+  const c=passo.condition;
+  if(c.type==="clicar")return "👉 Clique no elemento destacado.";
+  if(c.type==="proximo")return "👉 Aperte Próximo ou clique em qualquer lugar.";
+  if(c.type==="esperar"){
+    const falta=Math.max(0,c.seconds-player.stepElapsed);
+    return "⏳ Aguarde… faltam "+fmtTempo(falta)+".";
+  }
+  if(c.type==="coletar"){
+    const feito=player.resources[c.resource]-player.collectedAtStart;
+    return "💎 Coletado: "+Math.min(feito,c.amount)+"/"+c.amount+" de "+RECURSOS[c.resource].nome+".";
+  }
+  if(c.type==="tecla")return "⌨️ Pressione a tecla "+(c.key===" "?"Espaço":c.key.toUpperCase())+".";
+  return "";
+}
+function renderPlayer(){
+  const passo=passoAtual();
+  const total=conjunto.steps.length;
+  if(player.playing&&passo){
+    $("balaoTitulo").textContent=passo.title;
+    $("balaoTexto").textContent=passo.text;
+    $("balaoDica").textContent=dicaDoPasso(passo);
+    $("btnBalaoProximo").hidden=passo.condition.type!=="proximo";
+    $("btnBalaoPular").hidden=!passo.allowSkip;
+    $("progressoLabel").textContent="Passo "+(player.stepIndex+1)+" de "+total+" — "+passo.title;
+    $("progressoFill").style.width=((player.stepIndex)/total*100)+"%";
+  }else if(player.finished){
+    $("progressoLabel").textContent=(player.skippedTutorial?"Tutorial pulado":"Tutorial concluído")+" — "+total+" passos";
+    $("progressoFill").style.width="100%";
+  }else{
+    $("progressoLabel").textContent="Tutorial parado — aperte ▶ Iniciar";
+    $("progressoFill").style.width="0%";
+  }
+  $("btnPularPasso").disabled=!(player.playing&&passo&&passo.allowSkip);
+  $("btnPularTutorial").disabled=!player.playing;
+  $("statsLinha").textContent=player.playing||player.finished
+    ?"⏱ Tempo: "+fmtTempo(player.elapsed)+" · ❌ Erros: "+player.errors+" · ⏭ Pulos: "+player.skips
+     +(player.branches?" · ↩ Ramificações: "+player.branches:"")
+     +" · ♥ "+player.resources.vida+" · ● "+player.resources.ouro+" · ◆ "+player.resources.gemas
+    :"";
+  posicionarDestaque();
+}
+function entrarNoPasso(indice){
+  player.stepIndex=indice;
+  player.stepElapsed=0;
+  player.stepErrors=0;
+  const passo=conjunto.steps[indice];
+  player.collectedAtStart=passo.condition.type==="coletar"?player.resources[passo.condition.resource]:0;
+  renderPlayer();
+}
+function concluir(pulado){
+  player.playing=false;player.finished=true;player.skippedTutorial=!!pulado;
+  $("conclusaoTitulo").textContent=pulado?"⏩ Tutorial pulado":"🎉 Tutorial concluído!";
+  $("conclusaoTexto").textContent=pulado
+    ?"Você pulou o restante de “"+conjunto.name+"”. Pode jogar de novo quando quiser."
+    :"Você completou “"+conjunto.name+"” ("+player.completedSteps+" de "+conjunto.steps.length+" passos cumpridos).";
+  $("statTempo").textContent=fmtTempo(player.elapsed);
+  $("statErros").textContent=player.errors;
+  $("statPulos").textContent=player.skips;
+  $("conclusao").hidden=false;
+  renderPlayer();
+}
+function avancarPasso(){
+  player.completedSteps++;
+  if(player.stepIndex+1>=conjunto.steps.length){concluir(false);return;}
+  entrarNoPasso(player.stepIndex+1);
+}
+function ramificar(passo){
+  const destino=conjunto.steps.findIndex(s=>s.id===passo.branchTo);
+  if(destino<0)return false;
+  player.branches++;
+  msg("↩ Ramificação: voltando para “"+conjunto.steps[destino].title+"”.");
+  entrarNoPasso(destino);
+  return true;
+}
+function registrarErro(){
+  const passo=passoAtual();if(!passo)return;
+  player.errors++;player.stepErrors++;player.shakes++;
+  const balao=$("balao");
+  balao.classList.remove("balancando");void balao.offsetWidth;balao.classList.add("balancando");
+  if(passo.branchTo&&passo.branchAfterErrors>0&&player.stepErrors>=passo.branchAfterErrors){
+    ramificar(passo);return;
+  }
+  renderPlayer();
+}
+function iniciarTutorial(deIndice){
+  const inicio=clamp(Number.isInteger(deIndice)?deIndice:0,0,conjunto.steps.length-1);
+  player.resources={vida:80,ouro:10,gemas:0};
+  player.playing=true;player.finished=false;player.skippedTutorial=false;
+  player.elapsed=0;player.errors=0;player.skips=0;player.branches=0;
+  player.completedSteps=0;player.shakes=0;
+  $("conclusao").hidden=true;
+  $("hudLog").textContent="🎓 Tutorial “"+conjunto.name+"” iniciado"+(inicio>0?" a partir do passo "+(inicio+1):"")+".";
+  renderRecursos();
+  entrarNoPasso(inicio);
+  msg("");
+  return estadoPlayer();
+}
+function pararTutorial(){
+  player.playing=false;player.finished=false;player.stepIndex=-1;
+  $("conclusao").hidden=true;
+  renderPlayer();
+}
+function pularPasso(){
+  const passo=passoAtual();
+  if(!passo||!passo.allowSkip)return false;
+  player.skips++;
+  if(player.stepIndex+1>=conjunto.steps.length){concluir(false);return true;}
+  entrarNoPasso(player.stepIndex+1);
+  return true;
+}
+function pularTutorial(){
+  if(!player.playing)return false;
+  player.skips++;
+  concluir(true);
+  return true;
+}
+function clicarHud(id){
+  efeitoHud(id);
+  const passo=passoAtual();
+  if(!passo)return;
+  const c=passo.condition;
+  if(c.type==="proximo"){avancarPasso();return;}
+  if(c.type==="clicar"&&passo.target===id){avancarPasso();return;}
+  if(c.type==="coletar"&&RECURSOS[c.resource].fonte===id){
+    const feito=player.resources[c.resource]-player.collectedAtStart;
+    if(feito>=c.amount)avancarPasso();else renderPlayer();
+    return;
+  }
+  registrarErro();
+}
+function clicarMascara(){
+  const passo=passoAtual();
+  if(!passo)return;
+  if(passo.condition.type==="proximo"){avancarPasso();return;}
+  registrarErro();
+}
+function pressionarTecla(tecla){
+  const passo=passoAtual();
+  if(!passo)return;
+  const c=passo.condition;
+  if(c.type==="tecla"){
+    if(normalizarTecla(tecla)===c.key){avancarPasso();return;}
+    registrarErro();return;
+  }
+  /* teclas fora de um passo de tecla não contam erro */
+}
+function avancarTempo(segundos){
+  if(!(segundos>0)||!player.playing)return estadoPlayer();
+  let restante=segundos;
+  /* processa em fatias até o próximo evento (espera ou tempo limite) para
+     o relógio controlado ser exato mesmo com saltos grandes */
+  while(restante>0&&player.playing){
+    const passo=passoAtual();if(!passo)break;
+    const c=passo.condition;
+    let proximoEvento=Infinity,evento=null;
+    if(c.type==="esperar"){proximoEvento=c.seconds-player.stepElapsed;evento="esperar";}
+    if(passo.branchTo&&passo.timeoutSeconds>0){
+      const faltaTimeout=passo.timeoutSeconds-player.stepElapsed;
+      if(faltaTimeout<proximoEvento){proximoEvento=faltaTimeout;evento="timeout";}
+    }
+    if(proximoEvento===Infinity){
+      player.elapsed+=restante;player.stepElapsed+=restante;restante=0;break;
+    }
+    if(restante<proximoEvento-1e-9){
+      player.elapsed+=restante;player.stepElapsed+=restante;restante=0;break;
+    }
+    /* épsilon: 3-2,9 em ponto flutuante é 0,10000000000000009 > 0,1 */
+    const avanco=Math.min(restante,proximoEvento);
+    player.elapsed+=avanco;player.stepElapsed+=avanco;restante=Math.max(0,restante-proximoEvento);
+    if(evento==="esperar")avancarPasso();
+    else ramificar(passo);
+  }
+  player.elapsed=Math.round(player.elapsed*1e9)/1e9;
+  player.stepElapsed=Math.round(player.stepElapsed*1e9)/1e9;
+  renderPlayer();
+  return estadoPlayer();
+}
+setInterval(()=>{
+  const agora=performance.now();
+  if(ultimoTickReal!==null&&player.playing&&!player.frozen){
+    avancarTempo(Math.min(0.5,(agora-ultimoTickReal)/1000));
+  }
+  ultimoTickReal=agora;
+},100);
+
+function estadoPlayer(){
+  const passo=passoAtual();
+  return {
+    playing:player.playing,finished:player.finished,skippedTutorial:player.skippedTutorial,
+    stepIndex:player.playing?player.stepIndex:-1,
+    stepNumber:player.playing?player.stepIndex+1:null,
+    totalSteps:conjunto.steps.length,
+    currentStep:passo?clone(passo):null,
+    elapsed:player.elapsed,stepElapsed:player.stepElapsed,
+    errors:player.errors,skips:player.skips,branches:player.branches,
+    completedSteps:player.completedSteps,shakes:player.shakes,
+    resources:clone(player.resources),
+    collectedInStep:passo&&passo.condition.type==="coletar"
+      ?player.resources[passo.condition.resource]-player.collectedAtStart:null
+  };
+}
+
+/* ---------- editor ---------- */
+function resumoPasso(s,i){
+  const c=s.condition;
+  let cond=COND_NOME[c.type];
+  if(c.type==="esperar")cond="esperar "+c.seconds+"s";
+  if(c.type==="coletar")cond="coletar "+c.amount+" de "+RECURSOS[c.resource].nome;
+  if(c.type==="tecla")cond="tecla "+(c.key===" "?"Espaço":c.key.toUpperCase());
+  const alvo=s.target?(HUD.find(h=>h.id===s.target)||{}).nome:"centro (sem alvo)";
+  let extra="";
+  if(s.branchTo){
+    const destino=conjunto.steps.find(x=>x.id===s.branchTo);
+    extra=" · ↩ se falhar/demorar → “"+(destino?destino.title:s.branchTo)+"”";
+  }
+  return (i+1)+". "+s.title+" — alvo: "+alvo+" · condição: "+cond+(s.allowSkip?"":" · sem pular")+extra;
+}
+function renderListaPassos(){
+  const ul=$("listaPassos");ul.innerHTML="";
+  if(!conjunto.steps.length){ul.innerHTML='<li class="vazio">Nenhum passo ainda.</li>';return;}
+  conjunto.steps.forEach((s,i)=>{
+    const li=document.createElement("li");
+    if(i===selecionado)li.className="ativo";
+    const txt=document.createElement("span");txt.className="txt";txt.textContent=resumoPasso(s,i);
+    const botoes=document.createElement("span");botoes.className="botoes";
+    const mk=(rotulo,acao,classe)=>{
+      const b=document.createElement("button");b.type="button";b.className="mini "+(classe||"");
+      b.textContent=rotulo;b.addEventListener("click",ev=>{ev.stopPropagation();acao();});
+      botoes.append(b);
+    };
+    mk("Editar",()=>carregarNoFormulario(i));
+    mk("Duplicar",()=>duplicarPasso(i));
+    mk("↑",()=>moverPasso(i,-1));
+    mk("↓",()=>moverPasso(i,1));
+    mk("Excluir",()=>excluirPasso(i),"excluir");
+    li.append(txt,botoes);
+    li.addEventListener("click",()=>{selecionado=i;renderListaPassos();});
+    ul.append(li);
+  });
+}
+function renderRamificacaoSelect(){
+  const sel=$("passoRamificacao");
+  const atual=sel.value;
+  sel.innerHTML='<option value="">Sem ramificação</option>';
+  conjunto.steps.forEach((s,i)=>{
+    if(s.id===editandoId)return;
+    const o=document.createElement("option");o.value=s.id;
+    o.textContent=(i+1)+". "+s.title;sel.append(o);
+  });
+  sel.value=[...sel.options].some(o=>o.value===atual)?atual:"";
+}
+function atualizarCamposCondicao(){
+  const tipo=$("passoCondicao").value;
+  document.querySelectorAll("[data-cond]").forEach(el=>{
+    el.style.display=el.dataset.cond===tipo?"":"none";
+  });
+}
+function limparFormulario(){
+  editandoId=null;
+  $("passoTitulo").value="";$("passoTexto").value="";
+  $("passoAlvo").value="";$("passoBalao").value="automatica";
+  $("passoCondicao").value="clicar";$("passoSegundos").value="3";
+  $("passoRecurso").value="gemas";$("passoQuantidade").value="3";
+  $("passoTecla").value="e";$("passoPular").checked=true;
+  $("passoTimeout").value="0";$("passoErrosRamif").value="0";
+  renderRamificacaoSelect();$("passoRamificacao").value="";
+  $("btnPassoSalvar").textContent="➕ Adicionar passo";
+  $("btnPassoCancelar").hidden=true;
+  atualizarCamposCondicao();
+}
+function carregarNoFormulario(i){
+  const s=conjunto.steps[i];if(!s)return;
+  selecionado=i;editandoId=s.id;
+  $("passoTitulo").value=s.title;$("passoTexto").value=s.text;
+  $("passoAlvo").value=s.target||"";$("passoBalao").value=s.balloon;
+  $("passoCondicao").value=s.condition.type;
+  $("passoSegundos").value=s.condition.seconds||3;
+  $("passoRecurso").value=s.condition.resource||"gemas";
+  $("passoQuantidade").value=s.condition.amount||3;
+  $("passoTecla").value=s.condition.key===" "?"Espaço":(s.condition.key||"e");
+  $("passoPular").checked=s.allowSkip;
+  $("passoTimeout").value=s.timeoutSeconds;
+  $("passoErrosRamif").value=s.branchAfterErrors;
+  renderRamificacaoSelect();
+  $("passoRamificacao").value=s.branchTo||"";
+  $("btnPassoSalvar").textContent="💾 Salvar alterações do passo";
+  $("btnPassoCancelar").hidden=false;
+  atualizarCamposCondicao();renderListaPassos();
+  $("cardEditor").scrollIntoView({block:"nearest"});
+}
+function passoDoFormulario(){
+  const tipo=$("passoCondicao").value;
+  const condition={type:tipo};
+  if(tipo==="esperar")condition.seconds=Number($("passoSegundos").value);
+  if(tipo==="coletar"){condition.resource=$("passoRecurso").value;condition.amount=Number($("passoQuantidade").value);}
+  if(tipo==="tecla")condition.key=$("passoTecla").value;
+  return {
+    id:editandoId||("p"+Date.now().toString(36)+Math.floor(Math.random()*999)),
+    title:$("passoTitulo").value,text:$("passoTexto").value,
+    target:$("passoAlvo").value||null,balloon:$("passoBalao").value,
+    condition,allowSkip:$("passoPular").checked,
+    branchTo:$("passoRamificacao").value||null,
+    timeoutSeconds:Number($("passoTimeout").value),
+    branchAfterErrors:Number($("passoErrosRamif").value)
+  };
+}
+function aplicarConjunto(novo,aviso){
+  const v=validarConjunto(novo);
+  if(!v.ok){msg("⚠️ "+v.error);return v;}
+  conjunto=v.set;
+  selecionado=clamp(selecionado,0,conjunto.steps.length-1);
+  pararTutorial();
+  autosave();renderTudo();
+  if(aviso)msg(aviso);
+  return {ok:true,set:clone(conjunto)};
+}
+function salvarPasso(){
+  const passo=passoDoFormulario();
+  const steps=clone(conjunto.steps);
+  if(editandoId){
+    const i=steps.findIndex(s=>s.id===editandoId);
+    if(i>=0)steps[i]=passo;else steps.push(passo);
+  }else steps.push(passo);
+  const r=aplicarConjunto({name:$("nomeConjunto").value||conjunto.name,steps},
+    editandoId?"Passo atualizado.":"Passo adicionado: “"+passo.title.trim()+"”.");
+  if(r.ok){
+    selecionado=conjunto.steps.findIndex(s=>s.id===passo.id);
+    limparFormulario();renderListaPassos();
+  }
+}
+function duplicarPasso(i){
+  const copia=clone(conjunto.steps[i]);
+  copia.id="p"+Date.now().toString(36)+Math.floor(Math.random()*999);
+  copia.title=copia.title+" (cópia)";
+  const steps=clone(conjunto.steps);steps.splice(i+1,0,copia);
+  const r=aplicarConjunto({name:conjunto.name,steps},"Passo duplicado.");
+  if(r.ok){selecionado=i+1;renderListaPassos();}
+}
+function moverPasso(i,delta){
+  const j=i+delta;
+  if(j<0||j>=conjunto.steps.length)return;
+  const steps=clone(conjunto.steps);
+  [steps[i],steps[j]]=[steps[j],steps[i]];
+  const r=aplicarConjunto({name:conjunto.name,steps},"");
+  if(r.ok){selecionado=j;renderListaPassos();}
+}
+function excluirPasso(i){
+  const steps=clone(conjunto.steps);steps.splice(i,1);
+  aplicarConjunto({name:conjunto.name,steps},"Passo excluído.");
+}
+
+/* ---------- biblioteca / export / import ---------- */
+function renderBiblioteca(){
+  const ul=$("listaBiblioteca");ul.innerHTML="";
+  if(!biblioteca.length){ul.innerHTML='<li class="vazio">Biblioteca vazia — salve o tutorial atual para reabrir depois.</li>';return;}
+  biblioteca.forEach((item,i)=>{
+    const li=document.createElement("li");
+    const txt=document.createElement("span");txt.className="txt";
+    txt.textContent=item.name+" ("+item.steps.length+" passos)";
+    const botoes=document.createElement("span");botoes.className="botoes";
+    const abrir=document.createElement("button");abrir.type="button";abrir.className="mini";abrir.textContent="Abrir";
+    abrir.addEventListener("click",()=>aplicarConjunto(clone(item),"Tutorial “"+item.name+"” aberto da biblioteca."));
+    const excluir=document.createElement("button");excluir.type="button";excluir.className="mini excluir";excluir.textContent="Excluir";
+    excluir.addEventListener("click",()=>{biblioteca.splice(i,1);salvarBibliotecaLS();renderBiblioteca();});
+    botoes.append(abrir,excluir);li.append(txt,botoes);ul.append(li);
+  });
+}
+function exportJSON(){
+  return {app:"tutorialforge",version:1,name:conjunto.name,steps:clone(conjunto.steps)};
+}
+function importJSON(texto){
+  let dados;
+  try{dados=JSON.parse(texto);}catch(e){const r={ok:false,error:"Arquivo não é JSON válido."};msg("⚠️ "+r.error);return r;}
+  if(!dados||dados.app!=="tutorialforge"){
+    const r={ok:false,error:"JSON de outro app (esperado app: \"tutorialforge\")."};msg("⚠️ "+r.error);return r;
+  }
+  if(dados.version!==1){
+    const r={ok:false,error:"Versão de formato não suportada: "+dados.version+"."};msg("⚠️ "+r.error);return r;
+  }
+  const r=aplicarConjunto({name:dados.name,steps:dados.steps},"Tutorial importado: “"+(dados.name||"")+"”.");
+  return r.ok?{ok:true}:{ok:false,error:r.error};
+}
+function renderSnippet(){
+  $("snippet").value="// TutorialForge — dados do tutorial (cole no seu jogo)\nconst TUTORIAL = "
+    +JSON.stringify(exportJSON(),null,2)+";";
+}
+function renderTudo(){
+  $("nomeConjunto").value=conjunto.name;
+  renderListaPassos();renderBiblioteca();renderSnippet();renderRecursos();renderPlayer();
+}
+
+/* ---------- eventos da UI ---------- */
+HUD_IDS.forEach(id=>$(id).addEventListener("click",()=>clicarHud(id)));
+["maskTop","maskBottom","maskLeft","maskRight"].forEach(id=>$(id).addEventListener("click",clicarMascara));
+$("btnBalaoProximo").addEventListener("click",()=>{const p=passoAtual();if(p&&p.condition.type==="proximo")avancarPasso();});
+$("btnBalaoPular").addEventListener("click",pularPasso);
+$("btnIniciar").addEventListener("click",()=>iniciarTutorial(0));
+$("btnTestarSelecionado").addEventListener("click",()=>iniciarTutorial(selecionado));
+$("btnReiniciar").addEventListener("click",()=>iniciarTutorial(0));
+$("btnPularPasso").addEventListener("click",pularPasso);
+$("btnPularTutorial").addEventListener("click",pularTutorial);
+$("btnConclusaoReiniciar").addEventListener("click",()=>iniciarTutorial(0));
+$("btnConclusaoFechar").addEventListener("click",()=>{$("conclusao").hidden=true;});
+$("btnPreset").addEventListener("click",()=>{selecionado=0;limparFormulario();aplicarConjunto(preset(),"Exemplo genérico carregado: “Primeiros passos em Aurel” (não é cânone).");});
+$("btnBibliotecaSalvar").addEventListener("click",()=>{
+  const nome=$("nomeConjunto").value.trim()||conjunto.name;
+  const r=validarConjunto({name:nome,steps:conjunto.steps});
+  if(!r.ok){msg("⚠️ "+r.error);return;}
+  conjunto=r.set;autosave();
+  const i=biblioteca.findIndex(b=>b.name===conjunto.name);
+  if(i>=0)biblioteca[i]=clone(conjunto);else biblioteca.push(clone(conjunto));
+  salvarBibliotecaLS();renderTudo();
+  msg("💾 “"+conjunto.name+"” salvo na biblioteca.");
+});
+$("nomeConjunto").addEventListener("change",()=>{
+  const nome=$("nomeConjunto").value.trim();
+  if(nome){conjunto.name=nome;autosave();renderSnippet();}
+});
+$("btnPassoSalvar").addEventListener("click",salvarPasso);
+$("btnPassoCancelar").addEventListener("click",limparFormulario);
+$("passoCondicao").addEventListener("change",atualizarCamposCondicao);
+$("btnExportar").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(exportJSON(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=conjunto.name.toLowerCase().replace(/[^a-z0-9]+/gi,"-")+".tutorialforge.json";
+  a.click();URL.revokeObjectURL(a.href);
+});
+$("btnImportar").addEventListener("click",()=>$("fileImport").click());
+$("fileImport").addEventListener("change",()=>{
+  const f=$("fileImport").files[0];if(!f)return;
+  f.text().then(t=>importJSON(t));
+  $("fileImport").value="";
+});
+$("btnCopiarSnippet").addEventListener("click",()=>{
+  $("snippet").select();
+  if(navigator.clipboard)navigator.clipboard.writeText($("snippet").value);
+  msg("📋 Snippet copiado.");
+});
+document.addEventListener("keydown",ev=>{
+  const alvo=ev.target;
+  if(alvo&&(alvo.tagName==="INPUT"||alvo.tagName==="TEXTAREA"||alvo.tagName==="SELECT"))return;
+  if(player.playing&&passoAtual()&&passoAtual().condition.type==="tecla"){
+    pressionarTecla(ev.key);
+    if(ev.key===" ")ev.preventDefault();
+  }
+});
+window.addEventListener("resize",()=>posicionarDestaque());
+
+/* ---------- inicialização ---------- */
+(function init(){
+  const selAlvo=$("passoAlvo");
+  selAlvo.innerHTML='<option value="">Nenhum (balão no centro)</option>';
+  HUD.forEach(h=>{
+    const o=document.createElement("option");o.value=h.id;o.textContent=h.nome+" ("+h.id+")";selAlvo.append(o);
+  });
+  limparFormulario();
+  renderTudo();
+})();
+
+/* ---------- API pública (testes e console) ---------- */
+window.TutorialForge={
+  version:"1.0.0",
+  getSet:()=>clone(conjunto),
+  setSet:dados=>{const r=aplicarConjunto(dados,"");return r.ok?{ok:true}:{ok:false,error:r.error};},
+  loadPreset:()=>{selecionado=0;limparFormulario();return aplicarConjunto(preset(),"");},
+  validate:dados=>{const v=validarConjunto(dados);return v.ok?{ok:true}:{ok:false,error:v.error};},
+  exportJSON,importJSON,
+  hudElements:()=>clone(HUD),
+  resources:()=>clone(player.resources),
+  state:estadoPlayer,
+  stats:()=>({elapsed:player.elapsed,errors:player.errors,skips:player.skips,
+              branches:player.branches,completedSteps:player.completedSteps,
+              finished:player.finished,skippedTutorial:player.skippedTutorial}),
+  start:deIndice=>iniciarTutorial(deIndice),
+  restart:()=>iniciarTutorial(0),
+  stop:()=>{pararTutorial();return estadoPlayer();},
+  skipStep:()=>{const ok=pularPasso();return {ok,state:estadoPlayer()};},
+  skipTutorial:()=>{const ok=pularTutorial();return {ok,state:estadoPlayer()};},
+  next:()=>{const p=passoAtual();if(p&&p.condition.type==="proximo")avancarPasso();return estadoPlayer();},
+  clickTarget:id=>{if($(id))$(id).click();return estadoPlayer();},
+  clickMask:()=>{clicarMascara();return estadoPlayer();},
+  pressKey:tecla=>{pressionarTecla(tecla);return estadoPlayer();},
+  advanceTime:segundos=>avancarTempo(segundos),
+  freezeClock:congelar=>{player.frozen=!!congelar;return player.frozen;},
+  selectedIndex:()=>selecionado,
+  selectStep:i=>{selecionado=clamp(i,0,conjunto.steps.length-1);renderListaPassos();return selecionado;},
+  highlightRect:()=>furoAtual?clone(furoAtual):null,
+  targetRect:id=>{
+    const passo=passoAtual();
+    const alvoId=id||(passo?passo.target:null);
+    if(!alvoId||!$(alvoId))return null;
+    const r=rectRelativo($(alvoId));
+    return {x:r.x,y:r.y,width:r.width,height:r.height};
+  },
+  balloonRect:()=>{
+    if($("balao").hidden)return null;
+    const r=rectRelativo($("balao"));
+    return {x:r.x,y:r.y,width:r.width,height:r.height,posicao:$("balao").dataset.posicao||null};
+  }
+};
+</script>
+</body>
+</html>
